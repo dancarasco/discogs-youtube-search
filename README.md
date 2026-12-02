@@ -33,7 +33,7 @@ Tracklists are often typed by hand, and uploads are titled however the uploader 
 
 For each track:
 
-1. **Track details:** the artist and title come from the public Discogs API, with each artist as credited on the release. Discogs' `(2)` numbering is removed from artist names. Tracks without their own artist use the release's artist.
+1. **Track details:** the tracklist is read from the Discogs page itself, so no Discogs account or API token is needed. It uses the data Discogs embeds in the page (each artist as credited on the release, their main Discogs name, the title and the length), or the tracklist table when that data is missing. Discogs' `(2)` numbering is removed from artist names, and tracks without their own artist use the release's artist.
 2. **Search:** YouTube Music's song catalogue is searched first, then its video index.
 3. **Choosing:** a YouTube matcher scores the results on artist, title, version (remix, edit, live and so on) and channel, and picks the best credible upload. Before it chooses, two checks remove look-alikes:
    - **Word order:** the title's words must appear in the same order. "The Next Step Is Love" isn't "Love Is".
@@ -48,12 +48,11 @@ Tracks are searched one at a time, with a short pause between them, to keep the 
 
 ## Permissions and privacy
 
-The extension collects nothing and has no server of its own. It talks only to Discogs and YouTube.
+The extension collects nothing and has no server of its own. It reads the Discogs page you are on and talks only to YouTube.
 
 | Permission | Why |
 | --- | --- |
-| `https://www.discogs.com/*` (content script) | Adds the button, matches and player to Discogs pages. |
-| `https://api.discogs.com/*` | Reads the release's tracklist from the public Discogs API. |
+| `https://www.discogs.com/*` (content script) | Reads the tracklist from the page, and adds the button, matches and player to it. |
 | `https://music.youtube.com/*`, `https://www.youtube.com/*` | Searches YouTube Music. Videos play in YouTube's standard embedded player. |
 | `storage` | Keeps finished results for the browser session only (`chrome.storage.session`). |
 | `declarativeNetRequestWithHostAccess` | YouTube Music only answers search requests that come from its own site. One session rule sets `Origin` and `Referer` on the extension's own search requests. It applies only to the extension's background worker, never to pages you browse. |
@@ -96,13 +95,14 @@ src/
   types.ts               Messages and shapes shared by the worker and the page
   background/
     index.ts             Service worker: streams a lookup to the page, caches results
-    discogs.ts           Reads a release or master from the Discogs API
     headers.ts           Session rule for YouTube Music's origin check
     match.ts             Runs the search and the matcher for one track
     matchRules.ts        Word-order and whole-name checks
     respell.ts           Other spellings of the artist and title
   content/
     index.ts             Finds the tracklist, follows Discogs' in-page navigation
+    release.ts           Reads the tracklist from the page: embedded data, then the table
+    credits.ts           Joins a track's credited artists, as printed and by main name
     toolbar.ts           The bar above the tracklist
     rows.ts              The match cell on each track row
     player.ts            The floating player and Play all

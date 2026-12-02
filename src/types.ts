@@ -25,14 +25,20 @@ export interface TrackMatch {
 
 /** Messages the background worker streams to the page over the lookup port. */
 export type LookupMessage =
-  | { type: "release"; title: string; artist: string; tracks: Track[] }
+  | { type: "release"; tracks: Track[] }
   | { type: "searching"; position: string }
   | { type: "match"; match: TrackMatch }
   | { type: "done" }
   | { type: "error"; message: string }
 
-/** What the page asks for: a Discogs release or master id. */
+/** A Discogs release or master id, read from the page's address. */
 export interface LookupRequest {
   kind: "releases" | "masters"
   id: string
 }
+
+/** What the page sends to start a lookup: its id and the tracklist it shows. */
+export interface LookupStart extends LookupRequest {
+  tracks: Track[]
+}
+

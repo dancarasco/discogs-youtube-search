@@ -1,5 +1,4 @@
-import type { LookupMessage, LookupRequest, TrackMatch } from "../types"
-import { fetchRelease } from "./discogs"
+import type { LookupMessage, LookupStart, Track, TrackMatch } from "../types"
 import { findTrackVideos } from "./match"
 import { registerYouTubeHeaders } from "./headers"
 
@@ -18,32 +17,32 @@ chrome.runtime.onConnect.addListener((port) => {
   const send = (message: LookupMessage): void => {
     if (open) port.postMessage(message)
   }
-  port.onMessage.addListener((request: LookupRequest) => {
-    lookup(request, send, () => open).catch((error: unknown) =>
+  port.onMessage.addListener((start: LookupStart) => {
+    lookup(start, send, () => open).catch((error: unknown) =>
       send({ type: "error", message: error instanceof Error ? error.message : String(error) })
     )
   })
 })
 
 async function lookup(
-  request: LookupRequest,
+  start: LookupStart,
   send: (message: LookupMessage) => void,
   isOpen: () => boolean
 ): Promise<void> {
-  const key = `${cachePrefix}${request.kind}/${request.id}`
-  const cached = (await chrome.storage.session.get(key))[key]
+  const key = `${cachePrefix}${start.kind}/${start.id}`
+  const cached = (await chrome.storage.session.get(key))[key] as { tracks: Track[]; matches: TrackMatch[] } | undefined
   if (cached) {
-    send({ type: "release", ...cached.release })
-    for (const match of cached.matches as TrackMatch[]) send({ type: "match", match })
+    send({ type: "release", tracks: cached.tracks })
+    for (const match of cached.matches) send({ type: "match", match })
     send({ type: "done" })
     return
   }
 
   await headersReady
-  const release = await fetchRelease(request)
-  send({ type: "release", ...release })
+  const tracks = start.tracks
+  send({ type: "release", tracks })
   const matches: TrackMatch[] = []
-  for (const [index, track] of release.tracks.entries()) {
+  for (const [index, track] of tracks.entries()) {
     if (!isOpen()) return
     if (index > 0) await new Promise((resolve) => setTimeout(resolve, searchGapMs))
     send({ type: "searching", position: track.position })
@@ -58,6 +57,6 @@ async function lookup(
     send({ type: "match", match })
   }
   if (matches.every((match) => !match.failed))
-    await chrome.storage.session.set({ [key]: { release, matches } })
+    await chrome.storage.session.set({ [key]: { tracks, matches } })
   send({ type: "done" })
 }

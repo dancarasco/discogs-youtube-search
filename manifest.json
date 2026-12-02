@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tracklist Videos for Discogs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Finds every track of a Discogs release on YouTube, right in the tracklist, and plays the whole record.",
   "background": {
     "service_worker": "dist/background.js"
@@ -21,7 +21,6 @@
     }
   ],
   "host_permissions": [
-    "https://api.discogs.com/*",
     "https://music.youtube.com/*",
     "https://www.youtube.com/*"
   ],

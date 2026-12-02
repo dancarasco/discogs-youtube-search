@@ -11,7 +11,13 @@ const name = "Tracklist-Videos-for-Discogs"
 const release = path.join(here, "release")
 const staging = path.join(release, name)
 const zip = path.join(release, `${name}-${version}.zip`)
-const files = ["manifest.json", "INSTALL.txt", "dist/background.js", "dist/content.js", "src/content/style.css"]
+const files = [
+  "manifest.json",
+  "INSTALL.txt",
+  "dist/background.js",
+  "dist/content.js",
+  "src/content/style.css"
+]
 
 execFileSync(process.execPath, [path.join(here, "build.mjs")], { stdio: "inherit" })
 

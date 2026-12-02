@@ -1,5 +1,6 @@
-import type { LookupMessage, LookupRequest, Track, TrackMatch } from "../types"
+import type { LookupMessage, LookupRequest, LookupStart, Track, TrackMatch } from "../types"
 import { Player } from "./player"
+import { readTracks } from "./release"
 import { TrackRows } from "./rows"
 import { Toolbar } from "./toolbar"
 
@@ -63,7 +64,13 @@ function find(request: LookupRequest, table: HTMLTableElement, toolbar: Toolbar)
     } else if (message.type === "done") refresh(true)
     else if (message.type === "error") toolbar.error(message.message)
   })
-  port.postMessage(request)
+  const pageTracks = readTracks(request, table)
+  if (pageTracks.length === 0) {
+    port.disconnect()
+    toolbar.error("Couldn't read this tracklist.")
+    return
+  }
+  port.postMessage({ ...request, tracks: pageTracks } satisfies LookupStart)
 }
 
 start()
